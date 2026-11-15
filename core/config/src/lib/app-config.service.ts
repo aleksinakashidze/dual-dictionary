@@ -113,6 +113,24 @@ export class AppConfigService {
     return this.config.get<string>('WEB_APP_URL', 'http://localhost:4200');
   }
 
+  /** Public URL of the study/games website (share links point here). */
+  get studyAppUrl(): string {
+    return this.config.get<string>('STUDY_APP_URL', 'http://localhost:4300');
+  }
+
+  get anthropicApiKey(): string | undefined {
+    return this.config.get<string>('ANTHROPIC_API_KEY');
+  }
+
+  get anthropicModel(): string {
+    return this.config.get<string>('ANTHROPIC_MODEL', 'claude-haiku-5-5');
+  }
+
+  /** Max sentence-generation requests per user per day (cost guard). */
+  get sentencesDailyLimit(): number {
+    return this.config.get<number>('SENTENCES_DAILY_LIMIT', 50);
+  }
+
   get apiUrl(): string {
     return this.config.get<string>('API_URL', 'http://localhost:3000/api');
   }

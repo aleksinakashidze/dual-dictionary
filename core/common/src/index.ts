@@ -26,6 +26,7 @@ export * from './lib/guards/roles.guard';
 
 // Decorators
 export * from './lib/decorators/public.decorator';
+export * from './lib/decorators/optional-auth.decorator';
 export * from './lib/decorators/roles.decorator';
 export * from './lib/decorators/current-user.decorator';
 export * from './lib/decorators/language.decorator';

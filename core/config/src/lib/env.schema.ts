@@ -36,4 +36,9 @@ export const envSchema = Joi.object({
   API_URL: Joi.string().uri().default('http://localhost:3000/api'),
   GOOGLE_CLIENT_ID: Joi.string().optional(),
   GOOGLE_CLIENT_SECRET: Joi.string().optional(),
+
+  STUDY_APP_URL: Joi.string().uri().default('http://localhost:4300'),
+  ANTHROPIC_API_KEY: Joi.string().optional(),
+  ANTHROPIC_MODEL: Joi.string().default('claude-haiku-5-5'),
+  SENTENCES_DAILY_LIMIT: Joi.number().min(1).default(50),
 });

@@ -19,6 +19,7 @@
 - **i18n:** `nestjs-i18n` (English/Georgian translations under `apps/api/src/i18n`).
 - **Logging:** `winston` + `nest-winston` (`AppLogger`).
 - **Mail / Storage:** `nodemailer` (SMTP), `@aws-sdk/client-s3` + `s3-request-presigner`.
+- **AI:** `@anthropic-ai/sdk` (Claude, JSON-schema structured output) — example sentences for the study site.
 - **Queues:** None (no BullMQ/Redis at present).
 - **Testing:** Jest 30, `@nestjs/testing`, `ts-jest`.
 - **Lint / Format:** ESLint 9 (`typescript-eslint`), Prettier 3 (`singleQuote: true`).
@@ -48,6 +49,8 @@ modules/               Domain libraries (Nx libs, imported by both apps)
   study-list/          User's saved-words list
   quiz/                Practice/quiz logic over study list
   feedback/            User feedback collection
+  word-lists/          Word lists handed to the study/games website via share code (+ AI sentences endpoint)
+  sentences/           AI example sentences: SentenceGenerator port → AnthropicSentenceGenerator, Mongo cache, daily limit
 dist/                  Build output (apps/api, apps/admin-api)
 Dockerfile.api         Image for the public API
 Dockerfile.admin-api   Image for the admin API
@@ -58,7 +61,7 @@ railway.json           Railway deployment config (both services)
 **Key design decisions:**
 - TS path aliases in `tsconfig.base.json` instead of relative imports between libs.
 - URI versioning (`/api/v1/...`) — every route uses `@Version('1')`.
-- Global guards, filters, interceptors are wired in `apps/api/src/main.ts` (`JwtAuthGuard` + `RolesGuard` are global; routes opt out with `@Public()`).
+- Global guards, filters, interceptors are wired in `apps/api/src/main.ts` (`JwtAuthGuard` + `RolesGuard` are global; routes opt out with `@Public()`; `@OptionalAuth()` = anonymous allowed, but a valid Bearer token still populates `@CurrentUser()`).
 - Throttling configured globally with `default` (100/min) and `strict` (per-route, e.g. login 10/min, forgot-password 3/min).
 - Refresh tokens are returned both in body (for native/mobile) and in an HTTP-only cookie (web).
 
@@ -77,7 +80,8 @@ npm install
 - CORS: `CORS_ORIGINS` (comma-separated)
 - Mail (optional): `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`
 - AWS S3 (optional): `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`
-- Web: `WEB_APP_URL`
+- Web: `WEB_APP_URL`, `STUDY_APP_URL` (study/games site; share links point to `<STUDY_APP_URL>/play/<code>`)
+- AI (optional): `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`), `SENTENCES_DAILY_LIMIT` (new AI words per user per day, default 50)
 
 > Note: Google OAuth env keys (e.g. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`) are consumed by `AppConfigService` but are NOT in `.env.example` yet — add them locally if enabling Google login.
 
@@ -111,6 +115,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - `study-list/*` — manage saved words.
 - `quiz/*` — practice over the user's study list. Answer checking (`modules/quiz/src/lib/utils/answer-matcher.ts`) accepts any single alternative of a packed translation (split on `◊ ; , /`), ignores leading POS tags (`n`, `a`, `adv`…), parentheticals and leading hyphens, case/whitespace-insensitive.
 - `feedback/*` — submit feedback.
+- `word-lists` — hand-over of words to the separate frontend-only study site (`dual-dictionary-study`, games + end-of-game report run fully in the browser; **no results are sent back**). `POST /word-lists` (`@OptionalAuth`: logged-in → permanent list owned by user; anonymous → TTL 7 days) returns `{ shareCode, url }`; `GET /word-lists/:shareCode` (public); `GET /word-lists`, `DELETE /word-lists/:id` (auth). `POST /word-lists/:shareCode/sentences` (public, 5/min) → AI fill-in-the-blank sentences, **only for lists owned by a user** (403 otherwise); cached per word+lang in `example_sentences`, cache misses count toward the owner's `SENTENCES_DAILY_LIMIT` (`sentence_usage`). Without `ANTHROPIC_API_KEY` → 503.
 - `health` — Terminus health check + DB ping (used by Railway). `health/ping` is a lightweight liveness endpoint (no DB, fixed-length body, excluded from gzip/compression) for external uptime pingers like cron-job.org.
 
 **Admin API (`apps/admin-api`)** — internal endpoints for `dictionary`, `users`, `feedback` management.
@@ -139,6 +144,8 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **No queue/cache layer** (no Redis/BullMQ). Email sending is synchronous via SMTP.
 - **`error.log` / `logs/`** are committed-looking artifacts at the repo root; these are runtime outputs and should not be edited.
 - **Google OAuth env vars are missing from `.env.example`** — Google flows throw `ServiceUnavailableException` if `googleClientId` is not configured. Add them when enabling.
+- **Pre-existing test/lint failures:** `apps/api` boilerplate specs call a non-existent `getData()`; `core/common` has no tests (jest exits 1); `core/common` lint error in `timeout.interceptor.ts`.
+- **Study site CORS:** add the study site origin to `CORS_ORIGINS` in each environment.
 - **Two apps, one codebase:** changes to `modules/*` or `core/*` impact both `api` and `admin-api`. Always check both consumers.
 - **MongoDB indexes** live inside `*.schema.ts` files in each module — review when adding queryable fields (especially `dictionary` for autocomplete performance).
 - **Dockerfile** (root, no suffix) appears to be a leftover; deployments use `Dockerfile.api` / `Dockerfile.admin-api`.
