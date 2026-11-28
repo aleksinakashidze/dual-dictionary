@@ -58,8 +58,6 @@ export class StudyListService {
       direction: dto.direction,
       addedDates: [addedAt],
       sources: [source],
-      incorrectCount: 0,
-      totalAttempts: 0,
     });
   }
 
@@ -84,10 +82,6 @@ export class StudyListService {
   async removeWord(userId: string, entryId: string): Promise<void> {
     await this.findEntryById(userId, entryId);
     await this.studyListRepo.softDelete(entryId);
-  }
-
-  async recordAttempt(entryId: string, correct: boolean): Promise<void> {
-    await this.studyListRepo.recordAttempt(entryId, correct);
   }
 
   private buildSource(

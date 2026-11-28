@@ -44,12 +44,6 @@ export class StudyListEntry extends BaseSchema {
     default: [],
   })
   sources!: StudyListSource[];
-
-  @Prop({ default: 0 })
-  incorrectCount!: number;
-
-  @Prop({ default: 0 })
-  totalAttempts!: number;
 }
 
 export const StudyListEntrySchema = SchemaFactory.createForClass(StudyListEntry);
@@ -60,6 +54,6 @@ StudyListEntrySchema.index(
   { unique: true },
 );
 
-// Fast date-range queries for quiz/study sessions
+// Fast date-range queries for study sessions
 StudyListEntrySchema.index({ userId: 1, addedDates: 1 });
 StudyListEntrySchema.index({ userId: 1, 'sources.bookId': 1 });

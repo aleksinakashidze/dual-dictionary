@@ -66,16 +66,4 @@ export class StudyListRepository extends BaseRepository<StudyListEntryDocument> 
     if (!doc) throw new Error('StudyListEntry not found');
     return doc;
   }
-
-  async recordAttempt(
-    id: string,
-    correct: boolean,
-  ): Promise<void> {
-    const inc: Record<string, number> = { totalAttempts: 1 };
-    if (!correct) inc['incorrectCount'] = 1;
-
-    await this.entryModel
-      .findByIdAndUpdate(id, { $inc: inc })
-      .exec();
-  }
 }

@@ -38,12 +38,6 @@ export class StudyListResponseDto {
   @ApiProperty({ type: [StudyListSourceResponseDto] })
   sources!: StudyListSourceResponseDto[];
 
-  @ApiProperty()
-  incorrectCount!: number;
-
-  @ApiProperty()
-  totalAttempts!: number;
-
   static from(doc: StudyListEntryDocument): StudyListResponseDto {
     return {
       id: doc._id.toString(),
@@ -58,8 +52,6 @@ export class StudyListResponseDto {
         bookTitle: source.bookTitle ?? null,
         addedAt: source.addedAt,
       })),
-      incorrectCount: doc.incorrectCount,
-      totalAttempts: doc.totalAttempts,
     };
   }
 }

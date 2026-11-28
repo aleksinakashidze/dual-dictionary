@@ -12,7 +12,6 @@ import { UsersModule } from '@dual-dictionary/users';
 import { HealthModule } from '@dual-dictionary/health';
 import { DictionaryApiModule } from '../modules/dictionary/dictionary-api.module';
 import { StudyListApiModule } from '../modules/study-list/study-list-api.module';
-import { QuizApiModule } from '../modules/quiz/quiz-api.module';
 import { PdfLibraryApiModule } from '../modules/pdf-library/pdf-library-api.module';
 import { FeedbackApiModule } from '../modules/feedback/feedback-api.module';
 import { WordListsApiModule } from '../modules/word-lists/word-lists-api.module';
@@ -30,7 +29,6 @@ import { AppController } from './app.controller';
     HealthModule,
     DictionaryApiModule,
     StudyListApiModule,
-    QuizApiModule,
     PdfLibraryApiModule,
     FeedbackApiModule,
     WordListsApiModule,

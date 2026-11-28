@@ -4,7 +4,7 @@
 
 - **Name:** `@dual-dictionary/source` (DualDictionary backend)
 - **Purpose:** REST API powering the DualDictionary product — an English ↔ Georgian dictionary used by a browser extension and mobile clients.
-- **Main functionality:** word search/translation, user accounts, personal study lists, quizzes (learning practice), feedback collection, and an internal admin API.
+- **Main functionality:** word search/translation, user accounts, personal study lists, feedback collection, and an internal admin API.
 
 ## 2. Tech Stack
 
@@ -47,7 +47,6 @@ modules/               Domain libraries (Nx libs, imported by both apps)
   users/               User schema, profile, account deletion/recovery
   dictionary/          Word schema/repo, autocomplete search (en-ka / ka-en)
   study-list/          User's saved-words list
-  quiz/                Practice/quiz logic over study list
   feedback/            User feedback collection
   word-lists/          Word lists handed to the study/games website via share code (+ AI sentences endpoint)
   sentences/           AI example sentences: SentenceGenerator port → AnthropicSentenceGenerator, Mongo cache, daily limit
@@ -113,7 +112,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - `auth/*` — `register`, `login`, `refresh`, `logout`, `forgot-password`, `validate-reset-token`, `reset-password`, `verify-email`, `resend-verification-email`, `me`, Google OAuth (`google`, `google/callback`, `google/mobile-init`, `google/mobile`), `account-recovery`.
 - `dictionary/search` — autocomplete word search, `direction=en-ka|ka-en`, min 3 chars, throttled 30/min.
 - `study-list/*` — manage saved words.
-- `quiz/*` — practice over the user's study list. Answer checking (`modules/quiz/src/lib/utils/answer-matcher.ts`) accepts any single alternative of a packed translation (split on `◊ ; , /`), ignores leading POS tags (`n`, `a`, `adv`…), parentheticals and leading hyphens, case/whitespace-insensitive.
+- **Quiz removed (2026-11-21):** `/quiz/session` and `/quiz/check` plus study-list `totalAttempts`/`incorrectCount` are gone; practice now lives client-side (mobile games, `dual-dictionary-study` site). Old Mongo docs may still carry the two counters — harmless, no longer read.
 - `feedback/*` — submit feedback.
 - `word-lists` — hand-over of words to the separate frontend-only study site (`dual-dictionary-study`, games + end-of-game report run fully in the browser; **no results are sent back**). `POST /word-lists` (`@OptionalAuth`: logged-in → permanent list owned by user; anonymous → TTL 7 days) returns `{ shareCode, url }`; `GET /word-lists/:shareCode` (public); `GET /word-lists`, `DELETE /word-lists/:id` (auth). `POST /word-lists/:shareCode/sentences` (public, 5/min) → AI fill-in-the-blank sentences, **only for lists owned by a user** (403 otherwise); cached per word+lang in `example_sentences`, cache misses count toward the owner's `SENTENCES_DAILY_LIMIT` (`sentence_usage`). Without `ANTHROPIC_API_KEY` → 503.
 - `health` — Terminus health check + DB ping (used by Railway). `health/ping` is a lightweight liveness endpoint (no DB, fixed-length body, excluded from gzip/compression) for external uptime pingers like cron-job.org.
