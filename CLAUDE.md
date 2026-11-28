@@ -54,7 +54,7 @@ dist/                  Build output (apps/api, apps/admin-api)
 Dockerfile.api         Image for the public API
 Dockerfile.admin-api   Image for the admin API
 docker-compose.yml     Local stack: mongo + api + admin-api
-railway.json           Railway deployment config (both services)
+railway.json           Legacy Railway config (not the live deployment — see Deployment)
 ```
 
 **Key design decisions:**
@@ -102,7 +102,7 @@ npx nx test api
 docker compose up --build
 ```
 
-**Deployment:** Railway, two services configured in `railway.json` using `Dockerfile.api` and `Dockerfile.admin-api`, both with healthcheck `/api`.
+**Deployment:** the public API runs on **Render** at `https://dual-dictionary.onrender.com/api/v1` (behind Cloudflare). Render auto-deploys on every push to `main` — pushing *is* publishing, so time breaking API changes with client releases. The service is configured in the Render dashboard (no `render.yaml` in the repo). `railway.json` is left over from an earlier Railway setup and is not used by Render.
 
 ## 5. API / Features
 
@@ -115,7 +115,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **Quiz removed (2026-11-21):** `/quiz/session` and `/quiz/check` plus study-list `totalAttempts`/`incorrectCount` are gone; practice now lives client-side (mobile games, `dual-dictionary-study` site). Old Mongo docs may still carry the two counters — harmless, no longer read.
 - `feedback/*` — submit feedback.
 - `word-lists` — hand-over of words to the separate frontend-only study site (`dual-dictionary-study`, games + end-of-game report run fully in the browser; **no results are sent back**). `POST /word-lists` (`@OptionalAuth`: logged-in → permanent list owned by user; anonymous → TTL 7 days) returns `{ shareCode, url }`; `GET /word-lists/:shareCode` (public); `GET /word-lists`, `DELETE /word-lists/:id` (auth). `POST /word-lists/:shareCode/sentences` (public, 5/min) → AI fill-in-the-blank sentences, **only for lists owned by a user** (403 otherwise); cached per word+lang in `example_sentences`, cache misses count toward the owner's `SENTENCES_DAILY_LIMIT` (`sentence_usage`). Without `ANTHROPIC_API_KEY` → 503.
-- `health` — Terminus health check + DB ping (used by Railway). `health/ping` is a lightweight liveness endpoint (no DB, fixed-length body, excluded from gzip/compression) for external uptime pingers like cron-job.org.
+- `health` — Terminus health check + DB ping. `health/ping` is a lightweight liveness endpoint (no DB, fixed-length body, excluded from gzip/compression) for external uptime pingers like cron-job.org.
 
 **Admin API (`apps/admin-api`)** — internal endpoints for `dictionary`, `users`, `feedback` management.
 
@@ -135,7 +135,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **Throttling:** sensitive routes use `@Throttle({ strict: { limit, ttl } })`.
 - **Lint / format:** `eslint.config.mjs` (flat config) + Prettier `singleQuote: true`. Run `npx nx lint <project>` before committing.
 - **Tests:** colocated `*.spec.ts`; `passWithNoTests: true` is enabled per project.
-- **Commits:** no enforced convention in repo; default branch is `master` (`nx.json` → `defaultBase: master`). Conventional Commits style is recommended.
+- **Commits:** no enforced convention in repo; the git default branch is `main` (note: `nx.json` still says `defaultBase: master`, which affects `nx affected`). Conventional Commits style is recommended.
 
 ## 7. Important Notes
 
@@ -147,7 +147,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **Study site CORS:** add the study site origin to `CORS_ORIGINS` in each environment.
 - **Two apps, one codebase:** changes to `modules/*` or `core/*` impact both `api` and `admin-api`. Always check both consumers.
 - **MongoDB indexes** live inside `*.schema.ts` files in each module — review when adding queryable fields (especially `dictionary` for autocomplete performance).
-- **Dockerfile** (root, no suffix) appears to be a leftover; deployments use `Dockerfile.api` / `Dockerfile.admin-api`.
+- **Dockerfile** (root, no suffix) appears to be a leftover; `Dockerfile.api` / `Dockerfile.admin-api` are the service images. Which one Render builds is set in the Render dashboard — check there before deleting any of them.
 - **`.env`, `.env.production`, `.env.test`** exist locally — never commit real secrets and never paste their contents into docs/PRs.
 
 ## 🔴 Maintenance Rule (Mandatory)
