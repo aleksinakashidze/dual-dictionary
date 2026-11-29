@@ -135,7 +135,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **Throttling:** sensitive routes use `@Throttle({ strict: { limit, ttl } })`.
 - **Lint / format:** `eslint.config.mjs` (flat config) + Prettier `singleQuote: true`. Run `npx nx lint <project>` before committing.
 - **Tests:** colocated `*.spec.ts`; `passWithNoTests: true` is enabled per project.
-- **Commits:** no enforced convention in repo; the git default branch is `main` (note: `nx.json` still says `defaultBase: master`, which affects `nx affected`). Conventional Commits style is recommended.
+- **Commits:** no enforced convention in repo; default branch is `main` (`nx.json` → `defaultBase: main`). Conventional Commits style is recommended.
 
 ## 7. Important Notes
 
@@ -143,7 +143,7 @@ All routes are prefixed `/api/v1`. Global JWT guard is on; endpoints are public 
 - **No queue/cache layer** (no Redis/BullMQ). Email sending is synchronous via SMTP.
 - **`error.log` / `logs/`** are committed-looking artifacts at the repo root; these are runtime outputs and should not be edited.
 - **Google OAuth env vars are missing from `.env.example`** — Google flows throw `ServiceUnavailableException` if `googleClientId` is not configured. Add them when enabling.
-- **Pre-existing test/lint failures:** `apps/api` boilerplate specs call a non-existent `getData()`; `core/common` has no tests (jest exits 1); `core/common` lint error in `timeout.interceptor.ts`.
+- **CI** (`.github/workflows/ci.yml`): lint → test → build on `nx affected`, with the base set by `nrwl/nx-set-shas` (last successful run on the branch for pushes, merge-base for PRs). `nx run-many -t lint` / `-t test --passWithNoTests` / `-t build` are all green as of 2026-11-29 — keep them that way, CI now really checks pushes to `main`.
 - **Study site CORS:** add the study site origin to `CORS_ORIGINS` in each environment.
 - **Two apps, one codebase:** changes to `modules/*` or `core/*` impact both `api` and `admin-api`. Always check both consumers.
 - **MongoDB indexes** live inside `*.schema.ts` files in each module — review when adding queryable fields (especially `dictionary` for autocomplete performance).

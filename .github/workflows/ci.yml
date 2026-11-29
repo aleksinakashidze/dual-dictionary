@@ -22,8 +22,12 @@ jobs:
 
       - run: npm ci
 
+      # Base = last successful CI commit on this branch (push) or merge-base (PR).
+      # Comparing origin/main..HEAD on a push to main compared HEAD to itself and checked nothing.
+      - uses: nrwl/nx-set-shas@v4
+
       - name: Lint affected
-        run: npx nx affected -t lint --base=origin/main --head=HEAD
+        run: npx nx affected -t lint
 
   test:
     name: Test
@@ -41,8 +45,12 @@ jobs:
 
       - run: npm ci
 
+      # Base = last successful CI commit on this branch (push) or merge-base (PR).
+      # Comparing origin/main..HEAD on a push to main compared HEAD to itself and checked nothing.
+      - uses: nrwl/nx-set-shas@v4
+
       - name: Test affected
-        run: npx nx affected -t test --base=origin/main --head=HEAD --passWithNoTests
+        run: npx nx affected -t test --passWithNoTests
 
   build:
     name: Build
@@ -60,8 +68,12 @@ jobs:
 
       - run: npm ci
 
+      # Base = last successful CI commit on this branch (push) or merge-base (PR).
+      # Comparing origin/main..HEAD on a push to main compared HEAD to itself and checked nothing.
+      - uses: nrwl/nx-set-shas@v4
+
       - name: Build affected
-        run: npx nx affected -t build --base=origin/main --head=HEAD --configuration=production
+        run: npx nx affected -t build --configuration=production
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
